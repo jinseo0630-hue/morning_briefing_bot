@@ -1,11 +1,3 @@
-"""[3회차 실습] TODO(1)~(4) 를 채우세요.  점검: python check_03.py
-
-[3회차] 기상청 단기예보(getVilageFcst)로 오늘 날씨를 요약합니다.
-
-흐름:  latest_base() → fetch_forecast() → summarize() → format_weather()
-         발표 시각       원본 데이터 받기     4단계 처리      한 줄 메시지
-실행해 보기:  python -m app.weather
-"""
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -23,12 +15,10 @@ PTY_TEXT = {"0": "없음", "1": "비", "2": "비/눈", "3": "눈", "4": "소나�
 def latest_base(now: datetime | None = None) -> tuple[str, str]:
     """가장 최근 발표 시각 (base_date, base_time). 발표 후 약 10분 뒤부터 조회됩니다."""
     now = (now or datetime.now(KST)) - timedelta(minutes=10)  # 발표 후 10분은 아직 데이터 없음
-    # TODO(1): BASE_HOURS 중에서 now.hour 이하인 시각만 고르는 컴프리헨션
     hours = [h for h in BASE_HOURS if h <= now.hour]
     if not hours:  # 00:00 ~ 02:10 → 전날 23시 발표를 써야 함
         now -= timedelta(days=1)
         return now.strftime("%Y%m%d"), "2300"
-    # TODO(2): 가장 늦은 시각 hours[-1] 을 네 자리 문자열로 → "0500", "0800" ...   (힌트: f"{값:02d}00")
     return now.strftime("%Y%m%d"), f"{hours[-1]:02d}00"
 
 
@@ -56,15 +46,12 @@ def summarize(items: list[dict], today: str | None = None) -> dict | None:
     today = today or datetime.now(KST).strftime("%Y%m%d")
     temps, pops, ptys = [], [], set()
     for it in items:
-        # TODO(3-1) 선별: it["fcstDate"] 가 today 가 아니면 continue
         if it["fcstDate"] != today:
             continue
 
         cat, val = it["category"], it["fcstValue"]
         if cat == "TMP":
-            # TODO(3-2) 변환: val 을 float 로   (기상청 값은 모두 문자열 "7")
             t = float(val)
-            # TODO(3-3) 필터링 : -50 이상 50 이하일 때만 temps 에 추가 (연쇄 비교)
             if -50 <= t <= 50:
                 temps.append(t)
             pass
@@ -89,7 +76,6 @@ def format_weather(w: dict | None) -> str:
     """summarize 결과를 한 줄 메시지로.  예) 기온 2~13°C | 강수확률 최대 70% | 강수 비 → 우산 꼭 챙기세요 ☔"""
     if w is None:
         return "날씨 정보를 가져오지 못했어요."
-    # TODO(4): w["umbrella"] 가 True 면 "우산 꼭 챙기세요 ☔", 아니면 "우산은 필요 없어요"  (조건식 한 줄)
     tip = "우산 꼭 챙기세요 ☔" if w["umbrella"] else "우산은 필요 없어요"
     return (f"기온 {w['min']:.0f}~{w['max']:.0f}°C | 강수확률 최대 {w['pop']}% "
             f"| 강수 {w['rain']} → {tip}")

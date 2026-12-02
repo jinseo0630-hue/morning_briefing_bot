@@ -1,15 +1,3 @@
-"""[5회차 실습] TODO(1)~(4) 를 채우세요.  점검: python check_05.py
-
-[5회차] 자유 질문에 답하는 AI 에이전트 (LLM + Function call)
-
-흐름:  ask("오늘 우산 필요해?")
-        → 1. 질문 + 도구 설명서(TOOLS) 를 AI 에게 보냄
-        → 2. AI 가 "get_weather 를 불러 줘" (tool_calls) 라고 답함
-        → 3. 실행은 내 코드가: run_tool() 이 1~3회차 함수를 호출
-        → 4. 결과를 role "tool" 메시지로 돌려줌
-        → 5. AI 가 결과를 읽고 문장으로 답함
-실행해 보기:  python -m app.agent "오늘 우산 필요해?"
-"""
 import json
 import logging
 import sys
@@ -37,9 +25,6 @@ TOOLS = [
     {"type": "function", "function": {
         "name": "get_quote",
         "description": "미국 주식의 현재가와 전일 대비 등락. 회사 이름이 나오면 티커로 바꿔서 부른다 (테슬라 → TSLA).",
-        # TODO(1): get_quote 는 종목(symbol) 하나가 꼭 필요합니다. 아래 parameters 를 완성하세요.
-        #   properties 에 "symbol": {"type": "string", "description": "주식 티커, 예: TSLA, AAPL, NVDA"}
-        #   그리고 "required": ["symbol"]
         "parameters": {
             "type": "object",
             "properties": {"symbol": {"type": "string", "description": "주식 티커, 예: TSLA, AAPL, NVDA"}},
@@ -92,7 +77,6 @@ def call_llm(messages: list[dict], tools: list[dict] | None = None) -> dict | No
         body = {"model": get_env("LLM_MODEL", DEFAULT_MODEL), "messages": messages}
         if tools:
             body["tools"] = tools
-        # TODO(2): requests.post 로 url 에 headers, json=body 를 보내세요. timeout=30 (LLM 은 느려요)
         res = requests.post(url, headers = headers, json = body, timeout = 30)
         if res.status_code == 429:
             log.warning("AI 호출 한도 초과 (429): 1분쯤 쉬었다가 다시 시도하세요")
@@ -135,18 +119,12 @@ def ask(question: str, max_steps: int = 3) -> str:
         if msg is None:
             return "AI 응답을 받지 못했어요. 잠시 후 다시 물어봐 주세요."
         tool_calls = msg.get("tool_calls")
-        # TODO(3): tool_calls 가 없으면 → AI 의 최종 답 msg["content"] 를 돌려주세요.
-        #          (content 가 None 일 수도 있어요 → (msg.get("content") or "").strip())
         if tool_calls is None:
             return (msg.get("content") or "").strip()
         
-        # TODO(4-1): AI 의 메시지 msg 를 '받은 그대로' messages 에 추가하세요. (고치거나 새로 만들지 않기!)
         messages.append(msg)
 
         for tc in tool_calls:
-            # TODO(4-2): 도구 결과를 아래 모양으로 messages 에 추가하세요.
-            #   {"role": "tool", "tool_call_id": tc["id"],
-            #    "content": run_tool(tc["function"]["name"], tc["function"].get("arguments"))}
             messages.append({"role": "tool", "tool_call_id": tc["id"],
                              "content": run_tool(tc["function"]["name"], tc["function"].get("arguments"))})
     return "질문이 복잡해서 답을 끝내지 못했어요. 조금 더 짧게 물어봐 주세요."

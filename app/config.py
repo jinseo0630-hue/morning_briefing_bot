@@ -1,12 +1,3 @@
-"""
-[1회차] 설정 모듈: .env 읽기 + 로그 설정을 한곳에서 담당합니다.
-
-다른 파일에서는 이렇게만 쓰면 됩니다.
-    from app.config import get_env
-    key = get_env("FINNHUB_API_KEY")
-
-실행해 보기:  python -m app.config
-"""
 import logging
 import os
 

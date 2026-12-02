@@ -1,9 +1,3 @@
-"""
-[1회차] Finnhub API 로 실시간 주가를 받아 오고, 실패해도 멈추지 않게 만듭니다.
-
-흐름:  get_quote("TSLA")  →  dict 또는 None  →  format_quote(...)  →  사람이 읽는 문장
-실행해 보기:  python -m app.stock
-"""
 import logging
 
 import requests
