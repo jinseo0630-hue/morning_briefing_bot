@@ -125,12 +125,6 @@ python -m app.fortune
 python -m app.briefing
 python send_briefing.py --dry-run
 
-# 단계별 자동 점검
-python check_01.py
-python check_02.py
-python check_03.py
-python check_04.py
-python check_05.py
 ```
 
 ---

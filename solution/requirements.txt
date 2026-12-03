@@ -1,3 +1,0 @@
-requests
-python-dotenv
-slack-bolt>=1.27,<2

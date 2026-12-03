@@ -3,6 +3,7 @@
 __pycache__/
 *.log
 samples/my_forecast_*.json
+checkers/
 
 01차시_API이해/
 02차시_슬랙봇/
