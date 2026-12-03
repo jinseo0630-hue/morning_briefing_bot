@@ -7,7 +7,7 @@ import requests
 
 from app.config import get_env
 from app.fortune import get_fortune
-from app.stock import get_quote
+from app.stock import get_market_quote, get_quote
 from app.weather import get_weather
 
 log = logging.getLogger(__name__)
@@ -24,10 +24,25 @@ TOOLS = [
     }},
     {"type": "function", "function": {
         "name": "get_quote",
-        "description": "미국 주식의 현재가와 전일 대비 등락. 회사 이름이 나오면 티커로 바꿔서 부른다 (테슬라 → TSLA).",
+        "description": "미국 주식·ETF의 현재가와 전일 대비 등락. 회사 이름이나 지수가 나오면 티커로 바꿔서 부른다 (테슬라 → TSLA, 나스닥 → QQQ, S&P500 → SPY).",
         "parameters": {
             "type": "object",
-            "properties": {"symbol": {"type": "string", "description": "주식 티커, 예: TSLA, AAPL, NVDA"}},
+            "properties": {"symbol": {"type": "string", "description": "주식/ETF 티커, 예: QQQ, SPY, TSLA, AAPL"}},
+            "required": ["symbol"],
+        },
+    }},
+    {"type": "function", "function": {
+        "name": "get_market_quote",
+        "description": "달러-원 환율(KRW=X) 또는 WTI 국제유가(CL=F) 시세를 조회한다.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "symbol": {
+                    "type": "string",
+                    "enum": ["KRW=X", "CL=F"],
+                    "description": "조회할 지표 심볼 (KRW=X: 달러-원 환율, CL=F: WTI 국제유가)",
+                }
+            },
             "required": ["symbol"],
         },
     }},
@@ -41,7 +56,8 @@ TOOLS = [
 # 도구 이름 → 실제 파이썬 함수 (args 는 AI 가 정한 인자 dict)
 TOOL_FUNCS = {
     "get_weather": lambda args: get_weather(),
-    "get_quote": lambda args: get_quote(str(args.get("symbol", "TSLA")).upper()),
+    "get_quote": lambda args: get_quote(str(args.get("symbol", "QQQ")).upper()),
+    "get_market_quote": lambda args: get_market_quote(str(args.get("symbol", "KRW=X")).upper()),
     "get_fortune": lambda args: get_fortune(),
 }
 
@@ -50,9 +66,9 @@ def system_prompt() -> str:
     """AI 에게 주는 규칙. 오늘 날짜는 AI 가 모르므로 직접 알려 줍니다."""
     today = datetime.now(KST).strftime("%Y년 %m월 %d일")
     return ("너는 슬랙의 출근길 브리핑 봇이야. 오늘은 " + today + "이야.\n"
-            "날씨 + 주가 + 운세 질문은 반드시 도구를 불러서 확인한 뒤 답해.\n"
+            "날씨 + 주가 + 환율,유가 + 운세 질문은 반드시 도구를 불러서 확인한 뒤 답해.\n"
             "도구 결과에 없는 숫자는 절대 지어내지 마. 도구가 실패하면 모른다고 말해.\n"
-            "답은 한국어로 2~3문장, 핵심 숫자를 포함해서 친절하게.")
+            "답은 한국어로 10문장 이상 익살스럽게 말하고, 핵심 숫자를 포함해서 친절하게.")      # 수정
 
 
 def error_message(res) -> str:
@@ -77,7 +93,7 @@ def call_llm(messages: list[dict], tools: list[dict] | None = None) -> dict | No
         body = {"model": get_env("LLM_MODEL", DEFAULT_MODEL), "messages": messages}
         if tools:
             body["tools"] = tools
-        res = requests.post(url, headers = headers, json = body, timeout = 30)
+        res = requests.post(url, headers=headers, json=body, timeout=30)
         if res.status_code == 429:
             log.warning("AI 호출 한도 초과 (429): 1분쯤 쉬었다가 다시 시도하세요")
             return None
@@ -101,7 +117,7 @@ def run_tool(name: str, arguments: str | None) -> str:
         args = {}
     try:
         result = func(args)
-    except Exception as e:  # noqa: BLE001 - 도구 하나의 버그가 대화 전체를 멈추지 않게
+    except Exception:  # noqa: BLE001 - 도구 하나의 버그가 대화 전체를 멈추지 않게
         log.exception("도구 실행 실패: %s", name)
         result = None
     if result is None:

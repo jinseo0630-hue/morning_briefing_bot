@@ -2,32 +2,28 @@ import re
 import sys
 
 from app.agent import ask
-
 from app.briefing import build_briefing
 from app.config import get_env
 from app.stock import format_quote, get_quote
 
 
 def parse_symbols(text: str | None) -> list[str]:
-    """입력이 비거나 공백뿐이면 TSLA, 아니면 첫 세 단어를 대문자로."""
+    """입력이 비거나 공백뿐이면 QQQ, SPY, 아니면 첫 세 단어를 대문자로."""
     words = (text or "").upper().split()
-    return words[:3] or ["TSLA"]
+    return words[:3] or ["QQQ", "SPY"]
 
 
 def stock_command(ack, respond, command):
-    ack()  # 1. 주가를 조회하기 전에 먼저 명령 받았음을 알립니다.
-    symbols = parse_symbols(command.get("text"))  # 2. 조회할 종목을 정합니다.
-    lines = []
-    for symbol in symbols:
-        quote = get_quote(symbol)  # 1회차에서 만든 함수: dict 또는 None
-        lines.append(format_quote(quote))
-    respond("\n".join(lines))  # 3. 메시지를 한 번에 답장합니다.
+    ack()
+    symbols = parse_symbols(command.get("text"))
+    lines = [format_quote(get_quote(symbol)) for symbol in symbols]
+    respond("\n".join(lines))
 
 
 def briefing_command(ack, respond, command):
-    ack()  # 1. 3초 안에 수신 확인 (브리핑은 API 를 여러 번 불러서 3초보다 오래 걸릴 수 있어요)
-    symbols = (command.get("text") or "").upper().split()[:3] or None  # /briefing AAPL NVDA 처럼 종목 지정 가능
-    respond(build_briefing(symbols))  # 2. 아침 자동 발송과 같은 함수로 답장
+    ack()
+    symbols = (command.get("text") or "").upper().split()[:3] or None
+    respond(build_briefing(symbols))
 
 
 MENTION = re.compile(r"<@[A-Z0-9]+>\s*")  # 슬랙은 @봇 을 <@U0123ABC> 로 보냅니다
@@ -68,6 +64,7 @@ def main() -> int:
         app.command(stock_name)(stock_command)
         app.command(briefing_name)(briefing_command)
         app.event("app_mention")(mention_event)
+        app.event("message")(lambda: None)
         SocketModeHandler(app, app_token).start()
     except RuntimeError as exc:
         # 오류 문구만 출력하고 토큰 값은 출력하지 않습니다.

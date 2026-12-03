@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v6    # 2) 파이썬 설치
         with:
           python-version: "3.12"
-      - run: pip install requests python-dotenv   # 3) 라이브러리 설치
+      - run: pip install requests python-dotenv yfinance  # 3) 라이브러리 설치
       - run: python send_briefing.py              # 4) 브리핑 보내기
         env:                                      # .env 대신 여기서 환경 변수를 넣어 줍니다
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
@@ -24,4 +24,4 @@ jobs:
           NX: ${{ vars.NX || '56' }}
           NY: ${{ vars.NY || '130' }}
           MY_BIRTHDAY: ${{ vars.MY_BIRTHDAY || '06-30' }}
-          MY_SYMBOLS: ${{ vars.MY_SYMBOLS || 'TSLA' }}
+          MY_SYMBOLS: ${{ vars.MY_SYMBOLS || 'QQQ,SPY' }}
